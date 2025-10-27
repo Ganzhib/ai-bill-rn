@@ -1,0 +1,20 @@
+{
+  "name": "ai-bill-backend",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "build": "npx tsc",
+    "start": "node dist/index.js",
+    "dev": "nodemon index.ts"
+  },
+  "keywords": [],
+  "author": "ganzhibin",
+  "license": "ISC",
+  "description": "搭建一个ai记账的简易后端",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^24.9.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}
