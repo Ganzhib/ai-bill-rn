@@ -7,3 +7,4 @@
 # 参考
 
 - React Native中文官网： https://reactnative.cn/docs/getting-started
+- git 提交规范: https://zhuanlan.zhihu.com/p/1954959011012122208
