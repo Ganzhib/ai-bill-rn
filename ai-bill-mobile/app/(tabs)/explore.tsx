@@ -1,12 +1,13 @@
 import { View, Text } from 'react-native'
 import React from 'react'
 
-const expore = () => {
+const explore = () => {
   return (
     <View>
-      <Text>expore</Text>
+      <Text>Explore</Text>
     </View>
   )
 }
 
-export default expore
+export default explore
+
