@@ -9,3 +9,4 @@
 - React Native中文官网： https://reactnative.cn/docs/getting-started
 - git 提交规范: https://zhuanlan.zhihu.com/p/1954959011012122208
 - TypeScript集成到项目: https://zhuanlan.zhihu.com/p/700741452
+- NativeWind 原子化样式集成: https://www.nativewind.dev/docs/getting-started/installation
