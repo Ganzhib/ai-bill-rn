@@ -8,6 +8,7 @@ interface ChatInputBoxProps {
   onSend: () => void;
   placeholder?: string;
   keyboardHeight?: number;
+  disabled?: boolean;
 }
 
 const ChatInputBox: React.FC<ChatInputBoxProps> = ({
@@ -16,6 +17,7 @@ const ChatInputBox: React.FC<ChatInputBoxProps> = ({
   onSend,
   placeholder = '输入消息...',
   keyboardHeight = 0,
+  disabled = false,
 }) => {
   const insets = useSafeAreaInsets();
   // 底部导航栏高度约 60-64px
@@ -48,17 +50,19 @@ const ChatInputBox: React.FC<ChatInputBoxProps> = ({
           multiline
           maxLength={500}
           onSubmitEditing={onSend}
+          editable={!disabled}
           style={{
             fontSize: 16,
             minHeight: 48,
             maxHeight: 120,
+            opacity: disabled ? 0.6 : 1,
           }}
           blurOnSubmit={false}
         />
         <Pressable
           onPress={onSend}
-          disabled={!value.trim()}
-          className={`rounded-full px-5 py-3 justify-center ${!value.trim() ? 'bg-gray-300' : 'bg-blue-500'}`}
+          disabled={!value.trim() || disabled}
+          className={`rounded-full px-5 py-3 justify-center ${!value.trim() || disabled ? 'bg-gray-300' : 'bg-blue-500'}`}
           style={{ minHeight: 48 }}
         >
           <Text className='text-white font-semibold'>发送</Text>

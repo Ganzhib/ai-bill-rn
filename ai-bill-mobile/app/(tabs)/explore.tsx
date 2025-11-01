@@ -1,14 +1,23 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Text, View, ScrollView, Keyboard, KeyboardAvoidingView } from 'react-native';
+import { Text, View, ScrollView, Keyboard, KeyboardAvoidingView, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaWrapper } from '@/components/SafeAreaWrapper';
 import ChatMessage from '@/components/ChatMessage';
 import ChatInputBox from '@/components/ChatInputBox';
+import RecordCard from '@/components/RecordCard';
+import { sendChatMessage } from '@/utils/api';
+
+interface BillRecord {
+  amount: number;
+  title: string;
+  date: string;
+}
 
 interface Message {
   id: string;
   text: string;
   isUser: boolean;
   timestamp: Date;
+  records?: BillRecord | null;
 }
 
 export default function ExploreScreen() {
@@ -22,19 +31,22 @@ export default function ExploreScreen() {
   ]);
   const [inputText, setInputText] = useState('');
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  // const scrollViewRef = useRef<ScrollView>(null);
-  // const [onLoaded, setOnLoaded] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const scrollViewRef = useRef<ScrollView>(null);
 
   // 自动滚动到底部
-  // useEffect(() => {
-  //   scrollViewRef.current?.scrollToEnd({ animated: true });
-  // }, [onLoaded]);
+  useEffect(() => {
+    if (messages.length > 0) {
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    }
+  }, [messages]);
 
   // 监听键盘显示/隐藏并获取键盘高度
   useEffect(() => {
     const showListener = Keyboard.addListener('keyboardDidShow', (event) => {
       const height = event.endCoordinates?.height ?? 0;
-      alert(height);
       setKeyboardHeight(height);
     });
     
@@ -48,39 +60,56 @@ export default function ExploreScreen() {
     };
   }, []);
 
-  // 模拟 AI 回复
-  const generateAIResponse = (text: string): string => {
-    const msg = text.toLowerCase();
-    const responses: Record<string, string> = {
-      bill: '关于账单管理，我可以帮你：\n1. 记录收入和支出\n2. 查看账单统计\n3. 分析消费趋势\n\n有什么具体问题吗？',
-      hello: '你好！很高兴为你服务。我可以帮助你管理账单、分析消费，或者回答其他问题。',
-      help: '我可以帮助你：\n• 记录和管理账单\n• 分析收入和支出\n• 提供理财建议\n• 回答相关问题\n\n请告诉我你需要什么帮助？',
-      stats: '账单统计功能正在开发中。你可以查看首页的详细记录来了解当前的收入和支出情况。',
-    };
-    if (msg.includes('账单') || msg.includes('支出') || msg.includes('收入')) return responses.bill;
-    if (msg.includes('你好') || msg.includes('hello')) return responses.hello;
-    if (msg.includes('帮助') || msg.includes('help')) return responses.help;
-    if (msg.includes('统计') || msg.includes('总计')) return responses.stats;
-    return '我理解你的问题。目前我可以帮助你管理账单和回答相关问题。请告诉我更具体的信息，我会尽力帮助你。';
-  };
-
-  const createMessage = (text: string, isUser: boolean): Message => ({
+  const createMessage = (text: string, isUser: boolean, records?: BillRecord | null): Message => ({
     id: Date.now().toString(),
     text,
     isUser,
     timestamp: new Date(),
+    records: records || null,
   });
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const text = inputText.trim();
-    if (!text) return;
-    // setOnLoaded(true);
-    setMessages(prev => [...prev, createMessage(text, true)]);
+    if (!text || isLoading) return;
+
+    // 添加用户消息
+    const userMessage = createMessage(text, true);
+    const updatedMessages = [...messages, userMessage];
+    setMessages(updatedMessages);
     setInputText('');
     Keyboard.dismiss();
-    setTimeout(() => {
-      setMessages(prev => [...prev, createMessage(generateAIResponse(text), false)]);
-    }, 800);
+    setIsLoading(true);
+
+    try {
+      // 构建消息历史（包括刚发送的消息）
+      // 将更新后的消息列表转换为 API 格式
+      const messageHistory: Array<{ role: 'user' | 'assistant'; content: string }> = updatedMessages.map(msg => ({
+        role: (msg.isUser ? 'user' : 'assistant') as 'user' | 'assistant',
+        content: msg.text,
+      }));
+
+      // 调用 API
+      const response = await sendChatMessage(messageHistory, 'ganzhibin');
+
+      // 添加 AI 回复，包含文本和记录（如果有）
+      const aiMessage = createMessage(response.text, false, response.records);
+      setMessages(prev => prev.concat(aiMessage));
+
+      // 如果返回了账单记录，记录日志
+      if (response.records) {
+        console.log('账单记录已保存:', response.records);
+      }
+    } catch (error) {
+      console.error('发送消息失败:', error);
+      const errorMessage = error instanceof Error ? error.message : '发送消息失败，请稍后重试';
+      Alert.alert('错误', errorMessage);
+      
+      // 添加错误提示消息
+      const errorMsg = createMessage(`抱歉，发生了错误：${errorMessage}`, false);
+      setMessages(prev => prev.concat(errorMsg));
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -97,7 +126,7 @@ export default function ExploreScreen() {
 
           {/* 消息列表 */}
           <ScrollView
-            // ref={scrollViewRef}
+            ref={scrollViewRef}
             style={{ flex: 1 }}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ 
@@ -106,9 +135,42 @@ export default function ExploreScreen() {
             }}
             keyboardShouldPersistTaps='handled'
           >
-            {messages.map((message) => (
-              <ChatMessage key={message.id} message={message} />
-            ))}
+            {messages.map((message) => {
+              // 如果是 AI 消息且包含记录
+              const hasRecords = !message.isUser && message.records;
+              const hasText = message.text && message.text.trim().length > 0;
+              
+              return (
+                <View key={message.id}>
+                  {/* 如果有文本内容，显示文本消息 */}
+                  {hasText && <ChatMessage message={message} />}
+                  
+                  {/* 如果有账单记录，显示记录卡片 */}
+                  {hasRecords && (
+                    <View className='flex-row justify-start mb-4'>
+                      <View className='max-w-[75%]'>
+                        <RecordCard 
+                          record={{
+                            id: parseInt(message.id) || Date.now(),
+                            title: message.records!.title,
+                            amount: message.records!.amount,
+                            createdAt: message.records!.date,
+                          }} 
+                        />
+                      </View>
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+            {isLoading && (
+              <View className='flex-row justify-start mb-4'>
+                <View className='bg-gray-100 rounded-2xl px-4 py-3 max-w-[80%]'>
+                  <ActivityIndicator size="small" color="#6B7280" />
+                  <Text className='text-gray-500 text-sm mt-2'>AI 正在思考...</Text>
+                </View>
+              </View>
+            )}
           </ScrollView>
 
           {/* 输入区域 */}
@@ -117,6 +179,7 @@ export default function ExploreScreen() {
             onChangeText={setInputText}
             onSend={handleSend}
             keyboardHeight={keyboardHeight}
+            disabled={isLoading}
           />
         </View>
       </KeyboardAvoidingView>
