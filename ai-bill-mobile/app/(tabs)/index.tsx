@@ -65,6 +65,21 @@ export default function HomeScreen() {
     },
     {
       id: 10,
+      title: '转账',
+      amount: 1000,
+      createdAt: '2025-04-21'
+    },
+    {
+      id: 11,
+      title: '转账',
+      amount: 1000,
+      createdAt: '2025-04-21'
+    },
+    {
+      id: 12,
+      title: '转账',
+      amount: 1000,
+      createdAt: '2025-04-21'
     }
   ]
   // 过滤掉不完整的记录
@@ -98,10 +113,16 @@ export default function HomeScreen() {
           {/* 收入和支出 */}
           <View className='flex flex-row justify-between gap-2'> 
             <View className='flex-1 bg-green-50 rounded-lg p-4 flex items-center justify-center'>
-              <Text className='text-1xl font-bold'>收入</Text>
+              <View className='w-full flex-row p-2 items-center justify-between'>
+                <Text className='text-1xl font-bold'>收入</Text>
+                <Text className='text-1xl font-bold text-green-500'>{validRecords.filter(record => record.amount > 0).reduce((sum, record) => sum + record.amount, 0)}</Text>
+              </View>
             </View>
-            <View className='flex-1 bg-green-50 rounded-lg p-4 flex items-center justify-center'>
-              <Text className='text-1xl font-bold'>支出</Text>
+            <View className='flex-1 bg-red-50 rounded-lg p-4 flex items-center justify-center'>
+              <View className='w-full flex-row p-2 items-center justify-between'>
+                <Text className='text-1xl font-bold'>支出</Text>
+                <Text className='text-1xl font-bold text-red-500'>{validRecords.filter(record => record.amount < 0).reduce((sum, record) => sum + record.amount, 0)}</Text>
+              </View>
             </View>
           </View>
           {/* 详细记录 */}
