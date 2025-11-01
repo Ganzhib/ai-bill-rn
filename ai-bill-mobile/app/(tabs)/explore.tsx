@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Text, View, ScrollView, TextInput, Pressable, Keyboard } from 'react-native';
+import { Text, View, ScrollView, TextInput, Pressable, Keyboard, Platform, KeyboardAvoidingView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaWrapper } from '@/components/SafeAreaWrapper';
 import ChatMessage from '@/components/ChatMessage';
 
@@ -21,6 +22,7 @@ export default function ExploreScreen() {
   ]);
   const [inputText, setInputText] = useState('');
   const scrollViewRef = useRef<ScrollView>(null);
+  const bottomPadding = useSafeAreaInsets().bottom;
 
   // 模拟 AI 回复
   const generateAIResponse = (userMessage: string): string => {
@@ -76,51 +78,92 @@ export default function ExploreScreen() {
     }, 100);
   }, [messages]);
 
+  // 监听键盘显示，自动滚动到底部
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      () => {
+        setTimeout(() => {
+          scrollViewRef.current?.scrollToEnd({ animated: true });
+        }, 100);
+      }
+    );
+
+    return () => {
+      keyboardDidShowListener.remove();
+    };
+  }, []);
+
   return (
-    <SafeAreaWrapper className='flex-1 bg-white'>
-      {/* 标题栏 */}
-      <View className='px-4 py-3'>
-        <Text className='text-gray-800 text-xl font-bold'>记账小能手</Text>
-      </View>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ flex: 1 }}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+    >
+      <SafeAreaWrapper className='flex-1 bg-white'>
+        <View className='flex-1'>
+          {/* 标题栏 */}
+          <View className='px-4 py-3'>
+            <Text className='text-gray-800 text-xl font-bold'>记账小能手</Text>
+          </View>
 
-      {/* 消息列表 */}
-      <ScrollView
-        ref={scrollViewRef}
-        className='flex-1'
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 20 }}
-      >
-        {messages.map((message) => (
-          <ChatMessage key={message.id} message={message} />
-        ))}
-      </ScrollView>
-
-      {/* 输入区域 */}
-      <View className='border-t border-gray-200 bg-white px-4 py-3'>
-        <View className='flex-row items-center gap-2'>
-          <TextInput
-            className='flex-1 bg-gray-100 rounded-full px-4 py-3 text-gray-800'
-            placeholder='输入消息...'
-            placeholderTextColor='#9CA3AF'
-            value={inputText}
-            onChangeText={setInputText}
-            multiline
-            maxLength={500}
-            onSubmitEditing={handleSend}
-          />
-          <Pressable
-            onPress={handleSend}
-            disabled={inputText.trim() === ''}
-            className={`rounded-full px-5 py-3 ${
-              inputText.trim() === ''
-                ? 'bg-gray-300'
-                : 'bg-blue-500'
-            }`}
+          {/* 消息列表 */}
+          <ScrollView
+            ref={scrollViewRef}
+            style={{ flex: 1 }}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ padding: 16, paddingBottom: 20 }}
+            keyboardShouldPersistTaps='handled'
           >
-            <Text className='text-white font-semibold'>发送</Text>
-          </Pressable>
+            {messages.map((message) => (
+              <ChatMessage key={message.id} message={message} />
+            ))}
+          </ScrollView>
+
+          {/* 输入区域 - 固定在底部 */}
+          <View 
+            className='border-t border-gray-200 bg-white'
+            style={{ 
+              paddingHorizontal: 16,
+              paddingTop: 12,
+              paddingBottom: bottomPadding,
+              position: 'relative',
+              zIndex: 10,
+            }}
+          >
+            <View className='flex-row items-center gap-2'>
+              <TextInput
+                className='flex-1 bg-gray-100 rounded-full px-4 py-3 text-gray-800'
+                placeholder='输入消息...'
+                placeholderTextColor='#9CA3AF'
+                value={inputText}
+                onChangeText={setInputText}
+                multiline
+                maxLength={500}
+                onSubmitEditing={handleSend}
+                style={{ 
+                  fontSize: 16, 
+                  minHeight: 48,
+                  maxHeight: 120,
+                }}
+                blurOnSubmit={false}
+              />
+              <Pressable
+                onPress={handleSend}
+                disabled={inputText.trim() === ''}
+                className={`rounded-full px-5 py-3 justify-center ${
+                  inputText.trim() === ''
+                    ? 'bg-gray-300'
+                    : 'bg-blue-500'
+                }`}
+                style={{ minHeight: 48 }}
+              >
+                <Text className='text-white font-semibold'>发送</Text>
+              </Pressable>
+            </View>
+          </View>
         </View>
-      </View>
-    </SafeAreaWrapper>
+      </SafeAreaWrapper>
+    </KeyboardAvoidingView>
   );
 }
