@@ -1,0 +1,47 @@
+# 依赖版本管理规则
+
+## 安装依赖时的重要规则：
+
+1. **对于 Expo 项目：**
+   - 始终使用 `npx expo install <package-name>` 而不是 `npm install`
+   - 这会自动安装与当前 Expo SDK 版本兼容的依赖
+   - 安装后运行 `npx expo install --check` 验证兼容性
+   - 运行 `npx expo-doctor` 检查项目健康状况
+
+2. **版本检查流程：**
+   - 在修改 package.json 之前，先运行 `npx expo install --check` 查看推荐版本
+   - 使用 `npx expo-doctor` 验证所有依赖是否兼容
+   - 只有当 expo-doctor 显示 "17/17 checks passed" 时才认为依赖配置正确
+
+3. **禁止操作：**
+   - 不要手动修改 Expo 相关包的版本号
+   - 不要使用 `npm install <package>@latest` 安装 Expo 相关依赖
+   - 不要在 package.json 中使用过宽泛的版本范围（如 `*` 或 `latest`）
+
+4. **安装新依赖的标准流程：**
+   ```bash
+   # 1. 检查兼容性
+   npx expo install --check
+   
+   # 2. 安装依赖（Expo CLI 会自动选择兼容版本）
+   npx expo install <package-name>
+   
+   # 3. 验证安装
+   npx expo-doctor
+   ```
+
+5. **如果遇到版本冲突：**
+   - 运行 `npx expo install --fix` 自动修复
+   - 检查 expo-doctor 的输出，按建议修复问题
+   - 不要忽略 expo-doctor 的警告
+
+6. **更新依赖时：**
+   - 先运行 `npx expo install --check` 查看需要更新的包
+   - 使用 `npx expo install --fix` 批量更新到兼容版本
+   - 更新后必须运行 `npx expo-doctor` 验证
+
+7. **记住：**
+   - Expo SDK 版本决定了所有相关依赖的版本范围
+   - 永远优先使用 Expo CLI 安装依赖，而不是 npm/yarn
+   - 兼容性检查应该在每次依赖变更后进行
+
