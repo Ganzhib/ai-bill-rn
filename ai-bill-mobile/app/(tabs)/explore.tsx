@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Text, View, ScrollView, Keyboard, Platform, KeyboardAvoidingView } from 'react-native';
+import { Text, View, ScrollView, Keyboard, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaWrapper } from '@/components/SafeAreaWrapper';
 import ChatMessage from '@/components/ChatMessage';
 import ChatInputBox from '@/components/ChatInputBox';
@@ -21,22 +21,31 @@ export default function ExploreScreen() {
     },
   ]);
   const [inputText, setInputText] = useState('');
-  const scrollViewRef = useRef<ScrollView>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  // const scrollViewRef = useRef<ScrollView>(null);
+  // const [onLoaded, setOnLoaded] = useState(false);
 
   // 自动滚动到底部
-  useEffect(() => {
-    scrollViewRef.current?.scrollToEnd({ animated: true });
-  }, [messages.length]);
+  // useEffect(() => {
+  //   scrollViewRef.current?.scrollToEnd({ animated: true });
+  // }, [onLoaded]);
 
-  // 监听键盘
+  // 监听键盘显示/隐藏并获取键盘高度
   useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const listeners = [
-      Keyboard.addListener(showEvent, () => scrollViewRef.current?.scrollToEnd({ animated: true })),
-      Keyboard.addListener(hideEvent, () => scrollViewRef.current?.scrollToEnd({ animated: true })),
-    ];
-    return () => listeners.forEach(l => l.remove());
+    const showListener = Keyboard.addListener('keyboardDidShow', (event) => {
+      const height = event.endCoordinates?.height ?? 0;
+      alert(height);
+      setKeyboardHeight(height);
+    });
+    
+    const hideListener = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
   }, []);
 
   // 模拟 AI 回复
@@ -48,7 +57,6 @@ export default function ExploreScreen() {
       help: '我可以帮助你：\n• 记录和管理账单\n• 分析收入和支出\n• 提供理财建议\n• 回答相关问题\n\n请告诉我你需要什么帮助？',
       stats: '账单统计功能正在开发中。你可以查看首页的详细记录来了解当前的收入和支出情况。',
     };
-    
     if (msg.includes('账单') || msg.includes('支出') || msg.includes('收入')) return responses.bill;
     if (msg.includes('你好') || msg.includes('hello')) return responses.hello;
     if (msg.includes('帮助') || msg.includes('help')) return responses.help;
@@ -66,11 +74,10 @@ export default function ExploreScreen() {
   const handleSend = () => {
     const text = inputText.trim();
     if (!text) return;
-
+    // setOnLoaded(true);
     setMessages(prev => [...prev, createMessage(text, true)]);
     setInputText('');
     Keyboard.dismiss();
-
     setTimeout(() => {
       setMessages(prev => [...prev, createMessage(generateAIResponse(text), false)]);
     }, 800);
@@ -79,9 +86,8 @@ export default function ExploreScreen() {
   return (
     <SafeAreaWrapper className='flex-1 bg-white'>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior='height'
         style={{ flex: 1 }}
-        keyboardVerticalOffset={Platform.select({ ios: 90, default: 0 })}
       >
         <View className='flex-1'>
           {/* 标题栏 */}
@@ -91,23 +97,27 @@ export default function ExploreScreen() {
 
           {/* 消息列表 */}
           <ScrollView
-            ref={scrollViewRef}
+            // ref={scrollViewRef}
             style={{ flex: 1 }}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ padding: 16, paddingBottom: 20 }}
+            contentContainerStyle={{ 
+              padding: 16, 
+              paddingBottom: keyboardHeight > 0 ? keyboardHeight + 20 : 20,
+            }}
             keyboardShouldPersistTaps='handled'
           >
             {messages.map((message) => (
               <ChatMessage key={message.id} message={message} />
             ))}
           </ScrollView>
+
           {/* 输入区域 */}
           <ChatInputBox
             value={inputText}
             onChangeText={setInputText}
             onSend={handleSend}
+            keyboardHeight={keyboardHeight}
           />
-
         </View>
       </KeyboardAvoidingView>
     </SafeAreaWrapper>

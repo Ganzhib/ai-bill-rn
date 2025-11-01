@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, TextInput, Pressable, Text, Keyboard } from 'react-native';
+import { View, TextInput, Pressable, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface ChatInputBoxProps {
@@ -7,6 +7,7 @@ interface ChatInputBoxProps {
   onChangeText: (text: string) => void;
   onSend: () => void;
   placeholder?: string;
+  keyboardHeight?: number;
 }
 
 const ChatInputBox: React.FC<ChatInputBoxProps> = ({
@@ -14,8 +15,18 @@ const ChatInputBox: React.FC<ChatInputBoxProps> = ({
   onChangeText,
   onSend,
   placeholder = '输入消息...',
+  keyboardHeight = 0,
 }) => {
   const insets = useSafeAreaInsets();
+  // 底部导航栏高度约 60-64px
+  const tabBarHeight = 60;
+  
+  // 计算底部间距：
+  // - 键盘显示时：只需要安全区域（键盘会占据底部空间）
+  // - 键盘隐藏时：需要安全区域 + 导航栏高度
+  const bottomPadding = keyboardHeight > 0
+    ? Math.max(insets.bottom, 12)  // 键盘显示时，只考虑安全区域
+    : Math.max(insets.bottom + tabBarHeight, 12);  // 键盘隐藏时，恢复完整间距
 
   return (
     <View
@@ -23,7 +34,8 @@ const ChatInputBox: React.FC<ChatInputBoxProps> = ({
       style={{
         paddingHorizontal: 16,
         paddingTop: 12,
-        paddingBottom: Math.max(insets.bottom, 12),
+        paddingBottom: bottomPadding,
+        elevation: 4,
       }}
     >
       <View className='flex-row items-center gap-2'>
