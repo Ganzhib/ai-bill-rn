@@ -3,7 +3,7 @@ import { useState} from 'react';
 import {  Text, View, Pressable, ScrollView } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaWrapper } from '@/components/SafeAreaWrapper';
-
+import RecordCard from '@/components/RecordCard';
 export default function HomeScreen() {
   const [date, setDate] = useState(new Date());
   const [show, setShowDatePicker] = useState(false);
@@ -22,52 +22,102 @@ export default function HomeScreen() {
     },
     {
       id: 3,
+      title: '转账',
+      amount: -1000,
+      createdAt: '2025-04-16'
+    },
+    {
+      id: 4,
+      title: '转账',
+      amount: 1000,
+      createdAt: '2025-04-17'
+    },
+    {
+      id: 5,
+      title: '转账',
+      amount: -1000,
+      createdAt: '2025-04-18'
+    },
+    {
+      id: 6,
+      title: '转账',
+      amount: 1000,
+      createdAt: '2025-04-19'
+    },
+    {
+      id: 7,
+      title: '转账',
+      amount: -1000,
+      createdAt: '2025-04-20'
+    }
+    ,
+    {
+      id: 8,
+      title: '转账',
+      amount: -1000,
+      createdAt: '2025-04-20'
+    },
+    {
+      id: 9,
+      title: '转账',
+      amount: 1000,
+      createdAt: '2025-04-21'
+    },
+    {
+      id: 10,
     }
   ]
+  // 过滤掉不完整的记录
+  const validRecords = records.filter(record => record.title && record.amount !== undefined);
+
   return (
     <SafeAreaWrapper className='flex-1'>
-      <View className='flex gap-4 mx-4'>
-        {/* 日期 */}
-        <View className='flex-row justify-between items-center bg-cyan-300'> 
-        <Text className='text-1xl font-bold'>{date.toLocaleDateString()}</Text>
-        <Pressable onPress = {() => setShowDatePicker(true)}> 
-          <Text className = 'text-gray-500'>选择日期</Text>
-        </Pressable>
-      </View>
-      {/* 日期选择器 */}
-      {setShowDatePicker && (
-        <DateTimePicker
-          value={date}
-          mode="date"
-          display="inline"
-          onChange={(event, selectedDate) => {
-            if (selectedDate) {
-              setDate(selectedDate);
-              setShowDatePicker(false);
-            }
-          }}
-        />
-      )}
-      {/* 收入和支出 */}
-      <View className='h-1/8 flex flex-row justify-between gap-2'> 
+      <ScrollView className='flex-1' showsVerticalScrollIndicator={false}>
+        <View className='gap-4 mx-4 py-4'>
+          {/* 日期 */}
+          <View className='flex-row justify-between items-center'> 
+            <Text className='text-1xl font-bold'>{date.toLocaleDateString()}</Text>
+            <Pressable onPress = {() => setShowDatePicker(true)}> 
+              <Text className = 'text-gray-500'>选择日期</Text>
+            </Pressable>
+          </View>
+          {/* 日期选择器 */}
+          {show && (
+            <DateTimePicker
+              value={date}
+              mode="date"
+              display="inline"
+              onChange={(event, selectedDate) => {
+                if (selectedDate) {
+                  setDate(selectedDate);
+                  setShowDatePicker(false);
+                }
+              }}
+            />
+          )}
+          {/* 收入和支出 */}
+          <View className='flex flex-row justify-between gap-2'> 
             <View className='flex-1 bg-green-50 rounded-lg p-4 flex items-center justify-center'>
               <Text className='text-1xl font-bold'>收入</Text>
             </View>
             <View className='flex-1 bg-green-50 rounded-lg p-4 flex items-center justify-center'>
               <Text className='text-1xl font-bold'>支出</Text>
             </View>
-      </View>
-      {/* 详细记录 */}
-      <View className='flex-1 bg-gray-100 rounded-lg py-4 gap-2'> 
-      <Text className='text-gray-500'>详细记录</Text>
-        <ScrollView className='flex-1'>
-          {records.map((record: any) => (
-            <Text className='text-1xl font-bold'>{record.title}</Text>
-          ))}
-        </ScrollView>
-      </View>
-      </View>
-    </SafeAreaWrapper>
+          </View>
+          {/* 详细记录 */}
+          <View className='bg-gray-100 rounded-lg py-4 px-2'> 
+            <Text className='text-gray-600 font-bold mb-2 px-2'>详细记录</Text>
+            {validRecords.length > 0 ? (
+              validRecords.map((record: any) => (
+                <RecordCard key={record.id} record={record} />
+              ))
+            ) : (
+              <Text className='text-gray-400 text-center py-4'>暂无记录</Text>
+            )}
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaWrapper> 
   );
 }
 
