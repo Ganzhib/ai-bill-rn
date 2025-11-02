@@ -106,6 +106,9 @@ export async function getRecords(
       throw new Error(`请求失败: ${response.status} ${response.statusText}`);
     }
 
+
+    console.log('response: ' + JSON.stringify(response));
+
     const data: Record[] = await response.json();
     return data || [];
   } catch (error) {

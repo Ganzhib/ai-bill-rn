@@ -57,17 +57,22 @@ recordRoute.post('/', authMiddleware, async (req, res) => {
   const { user_id, date } = req.body
   // date 格式 YYYY-MM-DD
   try {
+    if (!user_id || !date) {
+      res.status(400).json({
+        error: 'Missing required fields: user_id and date'
+      })
+      return
+    }
 
     const records = await getRecords(user_id, date)
-    console.log('进入record接口...') 
-    res.status(200).json(records)
+    console.log('records: ' + JSON.stringify(records));
+    res.status(200).json(records || [])
 
   } catch (error) {
-    console.log(error)
+    console.error('获取记录失败:', error)
     res.status(500).json({
-      error: 'Internal Server Error'
+      error: 'Internal Server Error',
+      message: error instanceof Error ? error.message : 'Unknown error'
     })
   }
-  
-  
 })
