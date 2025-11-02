@@ -64,3 +64,55 @@ export async function sendChatMessage(
   }
 }
 
+// 账单记录接口类型
+export interface Record {
+  id: number;
+  userId: string;
+  amount: number;
+  title: string;
+  date: string;
+  createdAt: string;
+}
+
+/**
+ * 获取用户账单记录
+ */
+export async function getRecords(
+  userId: string,
+  date: string
+): Promise<Record[]> {
+  try {
+    const requestBody = {
+      user_id: userId,
+      date: date, // 格式: YYYY-MM-DD
+    };
+
+    const response = await fetch(`${API_BASE_URL}/records`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(requestBody),
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('未授权访问，请检查用户身份');
+      }
+      if (response.status === 500) {
+        throw new Error('服务器内部错误');
+      }
+      throw new Error(`请求失败: ${response.status} ${response.statusText}`);
+    }
+
+    const data: Record[] = await response.json();
+    return data || [];
+  } catch (error) {
+    if (error instanceof TypeError && error.message.includes('Network request failed')) {
+      throw new Error('网络连接失败，请检查服务器是否运行或网络连接');
+    }
+    throw error;
+  }
+}
+

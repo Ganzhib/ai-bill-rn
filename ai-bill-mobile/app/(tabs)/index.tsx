@@ -1,87 +1,46 @@
 
-import { useState} from 'react';
-import {  Text, View, Pressable, ScrollView } from 'react-native';
+import { useState, useEffect } from 'react';
+import { Text, View, Pressable, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaWrapper } from '@/components/SafeAreaWrapper';
 import RecordCard from '@/components/RecordCard';
+import { getRecords, Record } from '@/utils/api';
+
 export default function HomeScreen() {
   const [date, setDate] = useState(new Date());
   const [show, setShowDatePicker] = useState(false);
-  const records = [
-    {
-      id: 1,
-      title: '收入',
-      amount: 1000,
-      createdAt: '2025-04-14'
-    },
-    {
-      id: 2,
-      title: '支出',
-      amount: -500,
-      createdAt: '2025-04-15'
-    },
-    {
-      id: 3,
-      title: '转账',
-      amount: -1000,
-      createdAt: '2025-04-16'
-    },
-    {
-      id: 4,
-      title: '转账',
-      amount: 1000,
-      createdAt: '2025-04-17'
-    },
-    {
-      id: 5,
-      title: '转账',
-      amount: -1000,
-      createdAt: '2025-04-18'
-    },
-    {
-      id: 6,
-      title: '转账',
-      amount: 1000,
-      createdAt: '2025-04-19'
-    },
-    {
-      id: 7,
-      title: '转账',
-      amount: -1000,
-      createdAt: '2025-04-20'
-    }
-    ,
-    {
-      id: 8,
-      title: '转账',
-      amount: -1000,
-      createdAt: '2025-04-20'
-    },
-    {
-      id: 9,
-      title: '转账',
-      amount: 1000,
-      createdAt: '2025-04-21'
-    },
-    {
-      id: 10,
-      title: '转账',
-      amount: 1000,
-      createdAt: '2025-04-21'
-    },
-    {
-      id: 11,
-      title: '转账',
-      amount: 1000,
-      createdAt: '2025-04-21'
-    },
-    {
-      id: 12,
-      title: '转账',
-      amount: 1000,
-      createdAt: '2025-04-21'
-    }
-  ]
+  const [records, setRecords] = useState<Record[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // 格式化日期为 YYYY-MM-DD
+  const formatDate = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  // 初始加载和日期变化时获取数据
+  useEffect(() => {
+    const fetchRecords = async () => {
+      setIsLoading(true);
+      try {
+        const dateStr = formatDate(date);
+        const userId = 'ganzhibin'; // 暂时使用硬编码的用户ID
+        const data = await getRecords(userId, dateStr);
+        setRecords(data || []);
+      } catch (error) {
+        console.error('获取记录失败:', error);
+        const errorMessage = error instanceof Error ? error.message : '获取记录失败，请稍后重试';
+        Alert.alert('错误', errorMessage);
+        setRecords([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchRecords();
+  }, [date]);
+
   // 过滤掉不完整的记录
   const validRecords = records.filter(record => record.title && record.amount !== undefined);
 
@@ -103,9 +62,9 @@ export default function HomeScreen() {
               mode="date"
               display="inline"
               onChange={(event, selectedDate) => {
+                setShowDatePicker(false);
                 if (selectedDate) {
                   setDate(selectedDate);
-                  setShowDatePicker(false);
                 }
               }}
             />
@@ -128,9 +87,22 @@ export default function HomeScreen() {
           {/* 详细记录 */}
           <View className='bg-gray-100 rounded-lg py-4 px-2'> 
             <Text className='text-gray-600 font-bold mb-2 px-2'>详细记录</Text>
-            {validRecords.length > 0 ? (
-              validRecords.map((record: any) => (
-                <RecordCard key={record.id} record={record} />
+            {isLoading ? (
+              <View className='py-8 items-center'>
+                <ActivityIndicator size="large" color="#3b82f6" />
+                <Text className='text-gray-400 mt-2'>加载中...</Text>
+              </View>
+            ) : validRecords.length > 0 ? (
+              validRecords.map((record) => (
+                <RecordCard 
+                  key={record.id} 
+                  record={{
+                    id: record.id,
+                    title: record.title,
+                    amount: record.amount,
+                    createdAt: record.date || record.createdAt
+                  }} 
+                />
               ))
             ) : (
               <Text className='text-gray-400 text-center py-4'>暂无记录</Text>
