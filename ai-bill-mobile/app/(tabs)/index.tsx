@@ -1,6 +1,7 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Text, View, Pressable, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaWrapper } from '@/components/SafeAreaWrapper';
 import RecordCard from '@/components/RecordCard';
@@ -20,26 +21,35 @@ export default function HomeScreen() {
     return `${year}-${month}-${day}`;
   };
 
-  // 初始加载和日期变化时获取数据
-  useEffect(() => {
-    const fetchRecords = async () => {
-      setIsLoading(true);
-      try {
-        const dateStr = formatDate(date);
-        const userId = 'ganzhibin'; // 暂时使用硬编码的用户ID
-        const data = await getRecords(userId, dateStr);
-        setRecords(data || []);
-      } catch (error) {
-        console.error('获取记录失败:', error);
-        const errorMessage = error instanceof Error ? error.message : '获取记录失败，请稍后重试';
-        Alert.alert('错误', errorMessage);
-        setRecords([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchRecords();
+  // 获取数据的函数
+  const fetchRecords = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const dateStr = formatDate(date);
+      const userId = 'ganzhibin'; // 暂时使用硬编码的用户ID
+      const data = await getRecords(userId, dateStr);
+      setRecords(data || []);
+    } catch (error) {
+      console.error('获取记录失败:', error);
+      const errorMessage = error instanceof Error ? error.message : '获取记录失败，请稍后重试';
+      Alert.alert('错误', errorMessage);
+      setRecords([]);
+    } finally {
+      setIsLoading(false);
+    }
   }, [date]);
+
+  // 页面获得焦点时刷新数据
+  useFocusEffect(
+    useCallback(() => {
+      fetchRecords();
+    }, [fetchRecords])
+  );
+
+  // 日期变化时也刷新数据
+  useEffect(() => {
+    fetchRecords();
+  }, [fetchRecords]);
 
   // 过滤掉不完整的记录
   const validRecords = records.filter(record => record.title && record.amount !== undefined);
