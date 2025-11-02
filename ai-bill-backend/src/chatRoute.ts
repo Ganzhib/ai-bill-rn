@@ -50,8 +50,18 @@ const deepSeek = createDeepSeek({
  *               $ref: '#/components/schemas/Error'
  */
 chatRoutes.post('/', authMiddleware, async (req: Request, res: Response) => {
-    const {messages, user_id: userId} = req.body
+    const {messages} = req.body
+    // 从认证中间件获取用户 ID
+    const userId = (req as any).user?.id
     
+    if (!userId) {
+        res.status(401).json({
+            error: 'Unauthorized',
+            message: '无法获取用户信息'
+        })
+        return
+    }
+
     // 每次请求时动态获取今天的日期
     const today = getTodayDate()
     const prompt = `请你分析一下我的输入,如果是消费或者支出记录,则按照json格式返回,不然正常返回。格式如下 : {"amount": 1000, "title": "others", "date": "2024-01-01"}, 规则是: 1.如果是消费,则amount是负数,如果是收入,则amount是正数, 2. 如果是支出,则title是消费的商品或者服务,如果是收入,则title是收入的来源,如果分析不出来,则填others 3.今天是${today},如果能分析出日期,则date是日期(格式必须是YYYY-MM-DD),否则为今天(${today})`

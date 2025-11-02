@@ -1,3 +1,5 @@
+import { supabase } from '@/lib/supabase';
+
 // API 配置
 const API_BASE_URL = __DEV__ 
   ? 'http://localhost:8000'  // 开发环境：本地调试使用 localhost
@@ -5,6 +7,17 @@ const API_BASE_URL = __DEV__
 
 // 对于真机调试，需要将 localhost 替换为实际电脑的 IP 地址
 // 例如：'http://192.168.1.100:8000'
+
+// 获取认证 Token
+const getAuthToken = async (): Promise<string | null> => {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    return session?.access_token || null;
+  } catch (error) {
+    console.error('获取 Token 失败:', error);
+    return null;
+  }
+};
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -30,12 +43,25 @@ interface ChatResponse {
  */
 export async function sendChatMessage(
   messages: ChatMessage[],
-  userId: string = 'default_user'
+  userId?: string
 ): Promise<ChatResponse> {
   try {
+    // 获取当前用户 ID（从 Supabase Session）
+    const { data: { session } } = await supabase.auth.getSession();
+    const currentUserId = userId || session?.user?.id;
+    
+    if (!currentUserId) {
+      throw new Error('用户未登录，请先登录');
+    }
+
+    const token = await getAuthToken();
+    if (!token) {
+      throw new Error('获取认证 Token 失败，请重新登录');
+    }
+
     const requestBody: ChatRequest = {
       messages,
-      user_id: userId,
+      user_id: currentUserId,
     };
 
     const response = await fetch(`${API_BASE_URL}/chat`, {
@@ -43,6 +69,7 @@ export async function sendChatMessage(
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        'Authorization': `Bearer ${token}`,
       },
       body: JSON.stringify(requestBody),
     });
@@ -78,13 +105,31 @@ export interface Record {
  * 获取用户账单记录
  */
 export async function getRecords(
-  userId: string,
-  date: string
+  userId?: string,
+  date?: string
 ): Promise<Record[]> {
   try {
+    // 获取当前用户 ID（从 Supabase Session）
+    const { data: { session } } = await supabase.auth.getSession();
+    const currentUserId = userId || session?.user?.id;
+    
+    if (!currentUserId) {
+      throw new Error('用户未登录，请先登录');
+    }
+
+    // 如果没有提供日期，使用今天的日期
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+    const queryDate = date || todayStr;
+
+    const token = await getAuthToken();
+    if (!token) {
+      throw new Error('获取认证 Token 失败，请重新登录');
+    }
+
     const requestBody = {
-      user_id: userId,
-      date: date, // 格式: YYYY-MM-DD
+      user_id: currentUserId,
+      date: queryDate, // 格式: YYYY-MM-DD
     };
 
     const response = await fetch(`${API_BASE_URL}/records`, {
@@ -92,6 +137,7 @@ export async function getRecords(
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        'Authorization': `Bearer ${token}`,
       },
       body: JSON.stringify(requestBody),
     });

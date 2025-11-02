@@ -21,23 +21,23 @@ export default function HomeScreen() {
     return `${year}-${month}-${day}`;
   };
 
-  // 获取数据的函数
-  const fetchRecords = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const dateStr = formatDate(date);
-      const userId = 'ganzhibin'; // 暂时使用硬编码的用户ID
-      const data = await getRecords(userId, dateStr);
-      setRecords(data || []);
-    } catch (error) {
-      console.error('获取记录失败:', error);
-      const errorMessage = error instanceof Error ? error.message : '获取记录失败，请稍后重试';
-      Alert.alert('错误', errorMessage);
-      setRecords([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [date]);
+         // 获取数据的函数
+         const fetchRecords = useCallback(async () => {
+           setIsLoading(true);
+           try {
+             const dateStr = formatDate(date);
+             // getRecords 会自动从 Supabase Session 获取用户 ID
+             const data = await getRecords(undefined, dateStr);
+             setRecords(data || []);
+           } catch (error) {
+             console.error('获取记录失败:', error);
+             const errorMessage = error instanceof Error ? error.message : '获取记录失败，请稍后重试';
+             Alert.alert('错误', errorMessage);
+             setRecords([]);
+           } finally {
+             setIsLoading(false);
+           }
+         }, [date]);
 
   // 页面获得焦点时刷新数据
   useFocusEffect(

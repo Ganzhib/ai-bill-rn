@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
-import { Text, View, TextInput, Pressable, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
+import { Text, View, TextInput, Pressable, KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaWrapper } from '@/components/SafeAreaWrapper';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function Account() {
+  const { session, user } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [isRegisterMode, setIsRegisterMode] = useState(false);
 
-  const handleLogin = () => {
+  const validateEmail = (email: string): boolean => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
+
+  const handleLogin = async () => {
     if (!email.trim()) {
       Alert.alert('提示', '请输入邮箱地址');
       return;
@@ -17,29 +25,163 @@ export default function Account() {
       Alert.alert('提示', '请输入密码');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!validateEmail(email)) {
       Alert.alert('提示', '请输入有效的邮箱地址');
       return;
     }
 
     setIsLoading(true);
-    
-    // 模拟登录请求（暂时不连接接口）
-    setTimeout(() => {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: password,
+      });
+
+      if (error) {
+        Alert.alert('登录失败', error.message);
+      } else {
+        setEmail('');
+        setPassword('');
+      }
+    } catch (error) {
+      Alert.alert('错误', '登录时发生未知错误');
+    } finally {
       setIsLoading(false);
-      Alert.alert('提示', '登录成功！\n（当前为演示模式，未连接真实接口）');
-      // TODO: 连接真实登录接口
-      // loginAPI(email, password).then(...)
-    }, 1500);
+    }
   };
 
-  const handleRegister = () => {
-    Alert.alert('提示', '注册功能开发中...');
+  const handleRegister = async () => {
+    if (!email.trim()) {
+      Alert.alert('提示', '请输入邮箱地址');
+      return;
+    }
+    if (!password.trim()) {
+      Alert.alert('提示', '请输入密码');
+      return;
+    }
+    if (password.length < 6) {
+      Alert.alert('提示', '密码长度至少为 6 位');
+      return;
+    }
+    if (!validateEmail(email)) {
+      Alert.alert('提示', '请输入有效的邮箱地址');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password: password,
+      });
+
+      if (error) {
+        Alert.alert('注册失败', error.message);
+      } else if (!data.session) {
+        Alert.alert('注册成功', '请检查邮箱验证邮件以完成注册');
+        setEmail('');
+        setPassword('');
+        setIsRegisterMode(false);
+      } else {
+        setEmail('');
+        setPassword('');
+        setIsRegisterMode(false);
+      }
+    } catch (error) {
+      Alert.alert('错误', '注册时发生未知错误');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleForgotPassword = () => {
-    Alert.alert('提示', '忘记密码功能开发中...');
+  const handleSignOut = async () => {
+    setIsLoading(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        Alert.alert('登出失败', error.message);
+      }
+    } catch (error) {
+      Alert.alert('错误', '登出时发生未知错误');
+    } finally {
+      setIsLoading(false);
+    }
   };
+
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      Alert.alert('提示', '请输入邮箱地址');
+      return;
+    }
+    if (!validateEmail(email)) {
+      Alert.alert('提示', '请输入有效的邮箱地址');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: 'ai-bill-mobile://reset-password',
+      });
+
+      if (error) {
+        Alert.alert('发送失败', error.message);
+      } else {
+        Alert.alert('已发送', '请检查邮箱中的密码重置链接');
+      }
+    } catch (error) {
+      Alert.alert('错误', '发送重置邮件时发生未知错误');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 如果已登录，显示用户信息和登出按钮
+  if (session && user) {
+    return (
+      <SafeAreaWrapper className='flex-1 bg-gray-50'>
+        <ScrollView
+          className='flex-1'
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View className='items-center mb-8'>
+            <Text className='text-4xl font-bold text-gray-800 mb-2'>
+              欢迎回来
+            </Text>
+            <Text className='text-gray-500 text-base'>
+              {user.email}
+            </Text>
+          </View>
+
+          <View className='bg-white rounded-xl p-6 mb-6'>
+            <View className='mb-4'>
+              <Text className='text-gray-600 mb-1'>用户 ID</Text>
+              <Text className='text-gray-800 font-medium'>{user.id}</Text>
+            </View>
+            <View className='mb-4'>
+              <Text className='text-gray-600 mb-1'>邮箱</Text>
+              <Text className='text-gray-800 font-medium'>{user.email}</Text>
+            </View>
+          </View>
+
+          <Pressable
+            onPress={handleSignOut}
+            disabled={isLoading}
+            className={`rounded-xl py-4 px-6 items-center ${
+              isLoading ? 'bg-gray-300' : 'bg-red-500'
+            }`}
+          >
+            {isLoading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text className='text-white font-bold text-lg'>登出</Text>
+            )}
+          </Pressable>
+        </ScrollView>
+      </SafeAreaWrapper>
+    );
+  }
 
   return (
     <SafeAreaWrapper className='flex-1 bg-gray-50'>
@@ -113,19 +255,23 @@ export default function Account() {
                 <Text className='text-blue-500 font-medium'>忘记密码？</Text>
               </Pressable>
 
-              {/* 登录按钮 */}
+              {/* 登录/注册按钮 */}
               <Pressable
-                onPress={handleLogin}
-                disabled={isLoading}
+                onPress={isRegisterMode ? handleRegister : handleLogin}
+                disabled={isLoading || !email.trim() || !password.trim()}
                 className={`rounded-xl py-4 px-6 items-center ${
                   isLoading || !email.trim() || !password.trim()
                     ? 'bg-gray-300'
                     : 'bg-blue-500'
                 }`}
               >
-                <Text className='text-white font-bold text-lg'>
-                  {isLoading ? '登录中...' : '登录'}
-                </Text>
+                {isLoading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text className='text-white font-bold text-lg'>
+                    {isRegisterMode ? '注册' : '登录'}
+                  </Text>
+                )}
               </Pressable>
             </View>
 
@@ -136,11 +282,22 @@ export default function Account() {
               <View className='flex-1 h-px bg-gray-300' />
             </View>
 
-            {/* 注册 */}
+            {/* 注册/登录切换 */}
             <View className='flex-row justify-center items-center'>
-              <Text className='text-gray-600'>还没有账号？</Text>
-              <Pressable onPress={handleRegister} className='ml-2'>
-                <Text className='text-blue-500 font-semibold'>立即注册</Text>
+              <Text className='text-gray-600'>
+                {isRegisterMode ? '已有账号？' : '还没有账号？'}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  setIsRegisterMode(!isRegisterMode);
+                  setEmail('');
+                  setPassword('');
+                }}
+                className='ml-2'
+              >
+                <Text className='text-blue-500 font-semibold'>
+                  {isRegisterMode ? '立即登录' : '立即注册'}
+                </Text>
               </Pressable>
             </View>
           </View>

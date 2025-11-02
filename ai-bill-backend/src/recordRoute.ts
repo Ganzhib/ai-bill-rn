@@ -54,17 +54,27 @@ export const recordRoute = express.Router()
  *               $ref: '#/components/schemas/Error'
  */
 recordRoute.post('/', authMiddleware, async (req, res) => {
-  const { user_id, date } = req.body
+  const { date } = req.body
+  // 从认证中间件获取用户 ID
+  const userId = (req as any).user?.id
   // date 格式 YYYY-MM-DD
   try {
-    if (!user_id || !date) {
-      res.status(400).json({
-        error: 'Missing required fields: user_id and date'
+    if (!userId) {
+      res.status(401).json({
+        error: 'Unauthorized',
+        message: '无法获取用户信息'
       })
       return
     }
 
-    const records = await getRecords(user_id, date)
+    if (!date) {
+      res.status(400).json({
+        error: 'Missing required field: date'
+      })
+      return
+    }
+
+    const records = await getRecords(userId, date)
     console.log('records: ' + JSON.stringify(records));
     res.status(200).json(records || [])
 

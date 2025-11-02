@@ -89,7 +89,8 @@ export default function ExploreScreen() {
       }));
 
       // 调用 API
-      const response = await sendChatMessage(messageHistory, 'ganzhibin');
+      const response = await sendChatMessage(messageHistory);
+
 
       // 添加 AI 回复，包含文本和记录（如果有）
       const aiMessage = createMessage(response.text, false, response.records);
