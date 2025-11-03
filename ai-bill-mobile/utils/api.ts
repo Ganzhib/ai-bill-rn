@@ -8,13 +8,32 @@ const API_BASE_URL = __DEV__
 // 对于真机调试，需要将 localhost 替换为实际电脑的 IP 地址
 // 例如：'http://192.168.1.100:8000'
 
-// 获取认证 Token
+// 获取认证 Token，确保是最新的有效 token
 const getAuthToken = async (): Promise<string | null> => {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.access_token || null;
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    
+    if (sessionError || !session) {
+      return null;
+    }
+    
+    // 检查 token 是否即将过期（提前 5 分钟刷新）
+    const now = Math.floor(Date.now() / 1000);
+    const expiresAt = session.expires_at || 0;
+    
+    if (expiresAt - now < 300) {
+      const { data: { session: refreshedSession }, error: refreshError } = 
+        await supabase.auth.refreshSession();
+      
+      if (refreshError || !refreshedSession?.access_token) {
+        return null;
+      }
+      
+      return refreshedSession.access_token;
+    }
+    
+    return session.access_token || null;
   } catch (error) {
-    console.error('获取 Token 失败:', error);
     return null;
   }
 };
@@ -76,7 +95,44 @@ export async function sendChatMessage(
 
     if (!response.ok) {
       if (response.status === 401) {
-        throw new Error('未授权访问，请检查用户身份');
+        // 401 错误可能是 token 过期，尝试刷新后重试一次
+        try {
+          const { data: { session: currentSession } } = await supabase.auth.getSession();
+          
+          if (!currentSession?.refresh_token) {
+            throw new Error('登录已过期，请重新登录');
+          }
+          
+          const { data: { session: refreshedSession }, error: refreshError } = 
+            await supabase.auth.refreshSession();
+          
+          if (refreshError || !refreshedSession?.access_token) {
+            throw new Error('登录已过期，请重新登录');
+          }
+          
+          // 使用新 token 重试请求
+          const retryResponse = await fetch(`${API_BASE_URL}/chat`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': `Bearer ${refreshedSession.access_token}`,
+            },
+            body: JSON.stringify(requestBody),
+          });
+          
+          if (!retryResponse.ok) {
+            throw new Error('未授权访问，请重新登录');
+          }
+          
+          const retryData: ChatResponse = await retryResponse.json();
+          return retryData;
+        } catch (refreshErr) {
+          if (refreshErr instanceof Error && refreshErr.message.includes('登录已过期')) {
+            throw refreshErr;
+          }
+          throw new Error('登录已过期，请重新登录');
+        }
       }
       throw new Error(`请求失败: ${response.status} ${response.statusText}`);
     }
@@ -144,16 +200,56 @@ export async function getRecords(
 
     if (!response.ok) {
       if (response.status === 401) {
-        throw new Error('未授权访问，请检查用户身份');
+        // 401 错误可能是 token 过期，尝试刷新后重试一次
+        try {
+          const { data: { session: currentSession } } = await supabase.auth.getSession();
+          
+          if (!currentSession?.refresh_token) {
+            throw new Error('登录已过期，请重新登录');
+          }
+          
+          const { data: { session: refreshedSession }, error: refreshError } = 
+            await supabase.auth.refreshSession();
+          
+          if (refreshError || !refreshedSession?.access_token) {
+            throw new Error('登录已过期，请重新登录');
+          }
+          
+          // 使用新 token 重试请求
+          const retryResponse = await fetch(`${API_BASE_URL}/records`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': `Bearer ${refreshedSession.access_token}`,
+            },
+            body: JSON.stringify(requestBody),
+          });
+          
+          if (!retryResponse.ok) {
+            if (retryResponse.status === 401) {
+              throw new Error('登录已过期，请重新登录');
+            }
+            if (retryResponse.status === 500) {
+              throw new Error('服务器内部错误');
+            }
+            throw new Error(`请求失败: ${retryResponse.status} ${retryResponse.statusText}`);
+          }
+          
+          const retryData: Record[] = await retryResponse.json();
+          return retryData || [];
+        } catch (refreshErr) {
+          if (refreshErr instanceof Error && refreshErr.message.includes('登录已过期')) {
+            throw refreshErr;
+          }
+          throw new Error('登录已过期，请重新登录');
+        }
       }
       if (response.status === 500) {
         throw new Error('服务器内部错误');
       }
       throw new Error(`请求失败: ${response.status} ${response.statusText}`);
     }
-
-
-    console.log('response: ' + JSON.stringify(response));
 
     const data: Record[] = await response.json();
     return data || [];

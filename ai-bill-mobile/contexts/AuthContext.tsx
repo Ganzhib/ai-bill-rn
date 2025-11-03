@@ -39,7 +39,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   useEffect(() => {
     // 获取当前 Session
-    supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
+    supabase.auth.getSession().then(({ data, error }: { data: { session: Session | null }; error: Error | null }) => {
+      if (error) {
+        console.error('获取 Session 失败:', error);
+      }
       setSession(data.session);
       setLoading(false);
     });

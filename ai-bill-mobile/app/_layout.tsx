@@ -12,6 +12,9 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import '../global.css'
 
+// 应用启动时立即开始自动刷新
+supabase.auth.startAutoRefresh();
+
 // 应用状态变化时管理 Token 刷新
 AppState.addEventListener('change', (state) => {
   if (state === 'active') {
