@@ -24,8 +24,9 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.aibillmobile",
-      "permissions": ["INTERNET"],
-      "usesCleartextTraffic": true
+      "permissions": [
+        "INTERNET"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -35,7 +36,8 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/withCleartextTraffic.js"
     ],
     "experiments": {
       "typedRoutes": true
@@ -43,7 +45,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "9b94691d-4d73-4b1c-aafd-41177294496a"
+        "projectId": "0a0fa2c7-21de-412d-825f-f7c8ea865d93"
       }
     }
   }

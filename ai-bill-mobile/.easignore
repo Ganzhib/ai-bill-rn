@@ -1,0 +1,33 @@
+# EAS Build 忽略文件
+# 排除后端目录和不需要的文件
+
+# 排除整个后端目录（如果 EAS 从根目录运行）
+**/ai-bill-backend/
+
+# 排除构建产物
+**/dist/
+**/build/
+
+# 排除临时文件
+**/.expo/
+**/__pycache__/
+
+# 排除文档和测试文件（可选，如果想减小构建包大小）
+**/docs/
+**/*.md
+**/README.md
+**/LICENSE
+
+# 排除环境变量文件（已注释，允许上传 .env 文件）
+# **/.env
+# **/.env.*
+# !**/.env.example
+
+# 注意：如果启用上面的规则，.env 文件会被上传到 EAS Build
+# 请确保 .env 文件不包含真正的敏感信息（Supabase Anon Key 是公开的，可以使用）
+
+# 排除 IDE 配置
+**/.vscode/
+**/.idea/
+**/_vscode/
+
