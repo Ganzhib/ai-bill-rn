@@ -1,13 +1,12 @@
 import { supabase } from '@/lib/supabase';
 
 // API 配置
-const API_BASE_URL = __DEV__ 
-  ? 'http://localhost:8000'  // 开发环境：本地调试使用 localhost
-  : 'http://localhost:8000'; // 生产环境：需要替换为实际服务器地址
-
-// 对于真机调试，需要将 localhost 替换为实际电脑的 IP 地址
-// 例如：'http://192.168.1.100:8000'
-
+// 注意：在 Expo 中，客户端环境变量必须以 EXPO_PUBLIC_ 开头才能访问
+// 开发环境默认使用本地后端，生产环境通过环境变量配置
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+console.log('=========================================================')
+console.log('API_BASE_URL', API_BASE_URL);
+console.log('=========================================================')
 // 获取认证 Token，确保是最新的有效 token
 const getAuthToken = async (): Promise<string | null> => {
   try {
