@@ -32,7 +32,7 @@ const ChatInputBox: React.FC<ChatInputBoxProps> = ({
 
   return (
     <View
-      className='border-t border-gray-200 bg-white'
+      className='border-t border-[#e5e7eb] bg-white'
       style={{
         paddingHorizontal: 16,
         paddingTop: 12,
@@ -42,7 +42,7 @@ const ChatInputBox: React.FC<ChatInputBoxProps> = ({
     >
       <View className='flex-row items-center gap-2'>
         <TextInput
-          className='flex-1 bg-gray-100 rounded-full px-4 py-3 text-gray-800'
+          className='flex-1 bg-[#f3f4f6] rounded-full px-4 py-3 text-[#1f2937] border border-[#e5e7eb]'
           placeholder={placeholder}
           placeholderTextColor='#9CA3AF'
           value={value}
@@ -62,7 +62,11 @@ const ChatInputBox: React.FC<ChatInputBoxProps> = ({
         <Pressable
           onPress={onSend}
           disabled={!value.trim() || disabled}
-          className={`rounded-full px-5 py-3 justify-center ${!value.trim() || disabled ? 'bg-gray-300' : 'bg-blue-500'}`}
+          className={`rounded-full px-5 py-3 justify-center shadow-sm ${
+            !value.trim() || disabled 
+              ? 'bg-[#d1d5db]' 
+              : 'bg-[#6366f1]'
+          }`}
           style={{ minHeight: 48 }}
         >
           <Text className='text-white font-semibold'>发送</Text>

@@ -114,15 +114,15 @@ export default function ExploreScreen() {
   };
 
   return (
-    <SafeAreaWrapper className='flex-1 bg-white'>
+    <SafeAreaWrapper className='flex-1 bg-[#f9fafb]'>
       <KeyboardAvoidingView
         behavior='height'
         style={{ flex: 1 }}
       >
         <View className='flex-1'>
           {/* 标题栏 */}
-          <View className='px-4 py-3'>
-            <Text className='text-gray-800 text-xl font-bold'>记账小能手</Text>
+          <View className='px-4 py-3 bg-white border-b border-[#e5e7eb]'>
+            <Text className='text-[#1f2937] text-xl font-bold'>记账小能手</Text>
           </View>
 
           {/* 消息列表 */}
@@ -153,9 +153,9 @@ export default function ExploreScreen() {
                         <RecordCard 
                           record={{
                             id: parseInt(message.id) || Date.now(),
-                            title: message.records!.title,
-                            amount: message.records!.amount,
-                            createdAt: message.records!.date,
+                            title: message.records?.title || '未命名',
+                            amount: message.records?.amount || 0,
+                            createdAt: message.records?.date || new Date().toISOString(),
                           }} 
                         />
                       </View>
@@ -166,9 +166,9 @@ export default function ExploreScreen() {
             })}
             {isLoading && (
               <View className='flex-row justify-start mb-4'>
-                <View className='bg-gray-100 rounded-2xl px-4 py-3 max-w-[80%]'>
-                  <ActivityIndicator size="small" color="#6B7280" />
-                  <Text className='text-gray-500 text-sm mt-2'>AI 正在思考...</Text>
+                <View className='bg-white rounded-2xl px-4 py-3 max-w-[80%] border border-[#e5e7eb] shadow-sm'>
+                  <ActivityIndicator size="small" color="#6366f1" />
+                  <Text className='text-[#6b7280] text-sm mt-2'>AI 正在思考...</Text>
                 </View>
               </View>
             )}
