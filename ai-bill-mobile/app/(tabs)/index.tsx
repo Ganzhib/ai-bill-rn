@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Text, View, Pressable, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { DatePicker } from '@/components/DatePicker';
 import { SafeAreaWrapper } from '@/components/SafeAreaWrapper';
 import RecordCard from '@/components/RecordCard';
 import { getRecords, Record } from '@/utils/api';
@@ -21,23 +21,23 @@ export default function HomeScreen() {
     return `${year}-${month}-${day}`;
   };
 
-         // 获取数据的函数
-         const fetchRecords = useCallback(async () => {
-           setIsLoading(true);
-           try {
-             const dateStr = formatDate(date);
-             // getRecords 会自动从 Supabase Session 获取用户 ID
-             const data = await getRecords(undefined, dateStr);
-             setRecords(data || []);
-           } catch (error) {
-             console.error('获取记录失败:', error);
-             const errorMessage = error instanceof Error ? error.message : '获取记录失败，请稍后重试';
-             Alert.alert('错误', errorMessage);
-             setRecords([]);
-           } finally {
-             setIsLoading(false);
-           }
-         }, [date]);
+  // 获取数据的函数
+  const fetchRecords = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const dateStr = formatDate(date);
+      // getRecords 会自动从 Supabase Session 获取用户 ID
+      const data = await getRecords(undefined, dateStr);
+      setRecords(data || []);
+    } catch (error) {
+      console.error('获取记录失败:', error);
+      const errorMessage = error instanceof Error ? error.message : '获取记录失败，请稍后重试';
+      Alert.alert('错误', errorMessage);
+      setRecords([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [date]);
 
   // 页面获得焦点时刷新数据
   useFocusEffect(
@@ -59,28 +59,24 @@ export default function HomeScreen() {
       <ScrollView className='flex-1' showsVerticalScrollIndicator={false}>
         <View className='gap-4 mx-4 py-4'>
           {/* 日期 */}
-          <View className='flex-row justify-between items-center'> 
+          <View className='flex-row justify-between items-center'>
             <Text className='text-1xl font-bold'>{date.toLocaleDateString()}</Text>
-            <Pressable onPress = {() => setShowDatePicker(true)}> 
-              <Text className = 'text-gray-500'>选择日期</Text>
+            <Pressable onPress={() => setShowDatePicker(true)}>
+              <Text className='text-gray-500'>选择日期</Text>
             </Pressable>
           </View>
           {/* 日期选择器 */}
-          {show && (
-            <DateTimePicker
-              value={date}
-              mode="date"
-              display="inline"
-              onChange={(event, selectedDate) => {
-                setShowDatePicker(false);
-                if (selectedDate) {
-                  setDate(selectedDate);
-                }
-              }}
-            />
-          )}
+          <DatePicker
+            value={date}
+            display="inline"
+            show={show}
+            onChange={(selectedDate) => {
+              setShowDatePicker(false);
+              setDate(selectedDate);
+            }}
+          />
           {/* 收入和支出 */}
-          <View className='flex flex-row justify-between gap-2'> 
+          <View className='flex flex-row justify-between gap-2'>
             <View className='flex-1 bg-green-50 rounded-lg p-4 flex items-center justify-center'>
               <View className='w-full flex-row p-2 items-center justify-between'>
                 <Text className='text-1xl font-bold'>收入</Text>
@@ -95,7 +91,7 @@ export default function HomeScreen() {
             </View>
           </View>
           {/* 详细记录 */}
-          <View className='bg-gray-100 rounded-lg py-4 px-2'> 
+          <View className='bg-gray-100 rounded-lg py-4 px-2'>
             <Text className='text-gray-600 font-bold mb-2 px-2'>详细记录</Text>
             {isLoading ? (
               <View className='py-8 items-center'>
@@ -104,14 +100,14 @@ export default function HomeScreen() {
               </View>
             ) : validRecords.length > 0 ? (
               validRecords.map((record) => (
-                <RecordCard 
-                  key={record.id} 
+                <RecordCard
+                  key={record.id}
                   record={{
                     id: record.id,
                     title: record.title,
                     amount: record.amount,
                     createdAt: record.date || record.createdAt
-                  }} 
+                  }}
                 />
               ))
             ) : (
@@ -120,7 +116,7 @@ export default function HomeScreen() {
           </View>
         </View>
       </ScrollView>
-    </SafeAreaWrapper> 
+    </SafeAreaWrapper>
   );
 }
 
