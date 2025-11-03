@@ -9,7 +9,7 @@ import { recordRoute } from './src/recordRoute';
 dotenv.config();
 
 const app: Application = express();
-const port = process.env.PORT || 8000;
+const port = Number(process.env.PORT) || 8000;
 
 app.use(cors());
 app.use(express.json());
@@ -26,7 +26,7 @@ app.get('/', (req: Request, res: Response) => {
 app.use('/chat', chatRoutes);
 app.use('/records', recordRoute);
 
-app.listen(port, () => {
-  console.log(`Server is Fire at https://localhost:${port}`);
-  console.log(`Swagger Docs: http://localhost:${port}/api-docs`);
+app.listen(port, '0.0.0.0', () => {
+  console.log(`Server is Fire at http://0.0.0.0:${port}`);
+  console.log(`Swagger Docs: http://0.0.0.0:${port}/api-docs`);
 });

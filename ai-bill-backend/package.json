@@ -5,7 +5,12 @@
   "scripts": {
     "build": "npx tsc",
     "start": "node dist/index.js",
-    "dev": "nodemon index.ts"
+    "dev": "nodemon index.ts",
+    "deploy": "bash deploy.sh",
+    "pm2:start": "pm2 start ecosystem.config.js",
+    "pm2:restart": "pm2 restart ai-bill-backend",
+    "pm2:stop": "pm2 stop ai-bill-backend",
+    "pm2:logs": "pm2 logs ai-bill-backend"
   },
   "keywords": [],
   "author": "",
