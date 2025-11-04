@@ -1,12 +1,19 @@
-# AI Bill RN
+# 小账兜
 
 一个基于 React Native 和 Express 的全栈智能账单管理系统，通过 AI 对话助手帮助用户轻松记录和管理账单。
 
-> 从零开始，AI Bill 移动端项目基于 React Native 和 Expo 构建部署
+
+> 从零开始做的一个移动端项目， 具备全端视角，功能虽然简单， 但是麻雀虽小 , 五脏俱全 , 主要涉及
+>
+> - 移动端
+> - 后端
+> - 阿里云部署后端
+> - 打包apk (主要测试安卓端，只有windows电脑的缘故😂)
+
 
 ## ✨ 项目简介
 
-AI Bill 是一个创新的账单管理应用，用户可以通过自然语言与 AI 对话来记录账单，系统会自动解析并保存账单信息。项目采用前后端分离架构，移动端使用 Expo + React Native 开发，后端使用 Express + TypeScript 实现。
+**小账兜**是一个创新的账单管理应用，用户可以通过自然语言与 AI 对话来记录账单，系统会自动解析并保存账单信息。项目采用前后端分离架构，移动端使用 Expo + React Native 开发，后端使用 Express + TypeScript 实现。
 
 ### 核心功能
 
@@ -15,6 +22,28 @@ AI Bill 是一个创新的账单管理应用，用户可以通过自然语言与
 - 📅 **日期筛选**：支持按日期查看历史账单记录
 - 🔐 **用户认证**：基于 Supabase 的安全身份认证系统
 - 📱 **跨平台**：支持 iOS、Android 和 Web 平台
+
+## 项目展示
+
+
+### 邮箱登录
+
+![1762242388924](image/README/1762242388924.png)
+
+
+### AI助手
+
+![1762242496636](image/README/1762242496636.png)
+
+
+![1762242528162](image/README/1762242528162.png)
+
+### 支出详情
+
+
+![1762242930788](image/README/1762242930788.jpg)
+
+![1762242989090](image/README/1762242989090.png)
 
 ## 🏗 项目架构
 
@@ -198,10 +227,12 @@ npx expo-doctor  # 验证兼容性
 #### API 集成
 
 API 请求封装在 `utils/api.ts` 中：
+
 - `sendChatMessage()` - 发送聊天消息到后端
 - `getRecords()` - 获取用户账单记录
 
 所有 API 请求都会自动：
+
 - 从 Supabase Session 获取认证 Token
 - 处理 Token 刷新
 - 统一的错误处理
@@ -267,6 +298,7 @@ npx drizzle-kit push
 发送聊天消息，AI 自动解析账单信息。
 
 **请求示例**：
+
 ```json
 {
   "messages": [
@@ -279,6 +311,7 @@ npx drizzle-kit push
 ```
 
 **响应示例**：
+
 ```json
 {
   "text": "已记录您的午餐支出50元",
@@ -295,6 +328,7 @@ npx drizzle-kit push
 获取指定日期的账单记录列表。
 
 **请求示例**：
+
 ```json
 {
   "date": "2024-01-15"
@@ -307,16 +341,17 @@ npx drizzle-kit push
 
 ### records 表
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| id | SERIAL | 主键 |
-| user_id | VARCHAR(255) | 用户 ID（Supabase UUID） |
-| amount | INTEGER | 金额（以分为单位存储） |
-| title | VARCHAR(255) | 账单标题 |
-| date | TIMESTAMP | 账单日期 |
-| created_at | TIMESTAMP | 创建时间 |
+| 字段       | 类型         | 说明                     |
+| ---------- | ------------ | ------------------------ |
+| id         | SERIAL       | 主键                     |
+| user_id    | VARCHAR(255) | 用户 ID（Supabase UUID） |
+| amount     | INTEGER      | 金额（以分为单位存储）   |
+| title      | VARCHAR(255) | 账单标题                 |
+| date       | TIMESTAMP    | 账单日期                 |
+| created_at | TIMESTAMP    | 创建时间                 |
 
 **索引**：
+
 - `idx_records_user_id` - 用户 ID 索引
 - `idx_records_date` - 日期索引
 - `idx_records_user_date` - 用户 ID + 日期复合索引
@@ -384,6 +419,7 @@ ISC License
 ## 📝 更新日志
 
 ### v1.0.0
+
 - 初始版本发布
 - AI 智能账单解析功能
 - Supabase 认证集成
